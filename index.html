@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Турнир профессий 🏆</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #333;
+    }
+    #app {
+      max-width: 900px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    header { text-align: center; margin-bottom: 25px; }
+    header h1 { font-size: 28px; margin-bottom: 8px; }
+    #round-info { color: #666; font-size: 16px; }
+    #game-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #fff;
+      border: 2px solid #e0e0e0;
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover { transform: translateY(-5px); border-color: #667eea; }
+    .card-hidden { font-size: 18px; font-weight: bold; color: #888; margin-bottom: 12px; }
+    .card-fact { font-size: 20px; margin-bottom: 8px; }
+    .card-translation { font-size: 15px; color: #666; margin-bottom: 8px; }
+    .card-words { font-size: 13px; color: #999; margin-bottom: 15px; }
+    .choose-btn {
+      background: #667eea;
+      color: #fff;
+      border: none;
+      padding: 12px 25px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .choose-btn:hover { background: #5a6fd6; }
+    .reveal-card {
+      background: #f8f9ff;
+      border-radius: 15px;
+      padding: 25px;
+      text-align: center;
+      margin: 15px 0;
+    }
+    .reveal-photo { font-size: 60px; margin-bottom: 10px; }
+    .reveal-card h3 { font-size: 22px; margin-bottom: 8px; }
+    .reveal-card p { color: #555; }
+    .winner-note { text-align: center; color: #667eea; font-weight: bold; margin-top: 15px; }
+    #next-btn {
+      display: block;
+      margin: 20px auto;
+      background: #4CAF50;
+      color: #fff;
+      border: none;
+      padding: 14px 35px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    #next-btn:hover { background: #43a047; }
+    .hidden { display: none !important; }
+    .secret {
+      background: #fff8e1;
+      border: 2px dashed #ffb300;
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      margin: 15px 0;
+    }
+    .secret p { margin: 5px 0; }
+    #final-area { text-align: center; }
+    #final-area h2 { font-size: 26px; margin-bottom: 15px; }
+    #final-area h3 { margin-top: 20px; }
+    #final-area button {
+      background: #667eea;
+      color: #fff;
+      border: none;
+      padding: 14px 35px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    @media (max-width: 600px) {
+      #game-area { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>🏆 Турнир профессий</h1>
+      <p id="round-info">Раунд 1 из 3</p>
+    </header>
+    <main id="game-area"></main>
+    <div id="reveal-area" class="hidden"></div>
+    <button id="next-btn" class="hidden">Дальше →</button>
+    <div id="final-area" class="hidden"></div>
+  </div>
+
+  <script>
+    const GAME_DATA = {
+      items: [
+        { id: 1, name: "Врач", emoji: "👨‍⚕️", description: "Спасает жизни и лечит людей.",
+          rounds: [{ fact: "Я работаю в больнице.", translation: "Я работаю в больнице.", words: ["больница"] },
+                   { fact: "Я лечу людей.", translation: "Я лечу людей.", words: ["лечить"] }],
+          secret: { fact: "Я провожу операции.", translation: "Я провожу операции.", words: ["операция"] } },
+        { id: 2, name: "Учитель", emoji: "👩‍🏫", description: "Учит детей и взрослых.",
+          rounds: [{ fact: "Я работаю в школе.", translation: "Я работаю в школе.", words: ["школа"] },
+                   { fact: "Я объясняю новый материал.", translation: "Я объясняю новый материал.", words: ["объяснять"] }],
+          secret: { fact: "Я проверяю тетради.", translation: "Я проверяю тетради.", words: ["тетрадь"] } },
+        { id: 3, name: "Повар", emoji: "👨‍🍳", description: "Готовит вкусную еду.",
+          rounds: [{ fact: "Я работаю в ресторане.", translation: "Я работаю в ресторане.", words: ["ресторан"] },
+                   { fact: "Я готовлю еду.", translation: "Я готовлю еду.", words: ["готовить"] }],
+          secret: { fact: "Я придумываю новые блюда.", translation: "Я придумываю новые блюда.", words: ["блюдо"] } },
+        { id: 4, name: "Водитель", emoji: "🚗", description: "Возит людей и грузы.",
+          rounds: [{ fact: "Я работаю в машине.", translation: "Я работаю в машине.", words: ["машина"] },
+                   { fact: "Я вожу пассажиров.", translation: "Я вожу пассажиров.", words: ["пассажир"] }],
+          secret: { fact: "Я знаю все дороги города.", translation: "Я знаю все дороги города.", words: ["дорога"] } },
+        { id: 5, name: "Программист", emoji: "👨‍💻", description: "Создаёт программы и сайты.",
+          rounds: [{ fact: "Я работаю за компьютером.", translation: "Я работаю за компьютером.", words: ["компьютер"] },
+                   { fact: "Я пишу код.", translation: "Я пишу код.", words: ["код"] }],
+          secret: { fact: "Я создаю приложения.", translation: "Я создаю приложения.", words: ["приложение"] } },
+        { id: 6, name: "Художник", emoji: "🎨", description: "Рисует картины.",
+          rounds: [{ fact: "Я работаю в мастерской.", translation: "Я работаю в мастерской.", words: ["мастерская"] },
+                   { fact: "Я рисую картины.", translation: "Я рисую картины.", words: ["рисовать", "картина"] }],
+          secret: { fact: "Я выставляю работы в галерее.", translation: "Я выставляю работы в галерее.", words: ["галерея"] } },
+        { id: 7, name: "Певец", emoji: "🎤", description: "Поёт песни на сцене.",
+          rounds: [{ fact: "Я работаю на сцене.", translation: "Я работаю на сцене.", words: ["сцена"] },
+                   { fact: "Я пою песни.", translation: "Я пою песни.", words: ["петь", "песня"] }],
+          secret: { fact: "Я записываю альбом.", translation: "Я записываю альбом.", words: ["альбом"] } },
+        { id: 8, name: "Пожарный", emoji: "👨‍🚒", description: "Тушит пожары и спасает людей.",
+          rounds: [{ fact: "Я работаю в пожарной части.", translation: "Я работаю в пожарной части.", words: ["пожарная часть"] },
+                   { fact: "Я тушу пожары.", translation: "Я тушу пожары.", words: ["тушить", "пожар"] }],
+          secret: { fact: "Я спасаю людей из огня.", translation: "Я спасаю людей из огня.", words: ["спасать", "огонь"] } }
+      ]
+    };
+
+    const state = { round: 1, alive: [...GAME_DATA.items], currentPair: [], winner: null, loser: null, totalRounds: 3 };
+    const gameArea = document.getElementById('game-area');
+    const revealArea = document.getElementById('reveal-area');
+    const nextBtn = document.getElementById('next-btn');
+    const finalArea = document.getElementById('final-area');
+    const roundInfo = document.getElementById('round-info');
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function getFact(item, round) {
+      const idx = Math.min(round - 1, item.rounds.length - 1);
+      return item.rounds[idx];
+    }
+    function startRound() {
+      revealArea.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      finalArea.classList.add('hidden');
+      gameArea.classList.remove('hidden');
+      roundInfo.textContent = `Раунд ${state.round} из ${state.totalRounds}`;
+      state.alive = shuffle(state.alive);
+      state.currentPair = [state.alive[0], state.alive[1]];
+      renderPair();
+    }
+    function renderPair() {
+      gameArea.innerHTML = '';
+      state.currentPair.forEach((item, i) => {
+        const fact = getFact(item, state.round);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-hidden">❓ Скрытый участник ${i + 1}</div>
+          <div class="card-fact">${fact.fact}</div>
+          <div class="card-translation">${fact.translation}</div>
+          <div class="card-words">Слова: ${fact.words.join(', ')}</div>
+          <button class="choose-btn" data-id="${item.id}">Выбрать этого</button>`;
+        gameArea.appendChild(card);
+      });
+      gameArea.querySelectorAll('.choose-btn').forEach(btn => {
+        btn.addEventListener('click', () => chooseWinner(Number(btn.dataset.id)));
+      });
+    }
+    function chooseWinner(id) {
+      state.winner = state.currentPair.find(p => p.id === id);
+      state.loser = state.currentPair.find(p => p.id !== id);
+      state.alive = state.alive.filter(p => p.id !== state.loser.id);
+      showReveal();
+    }
+    function showReveal() {
+      gameArea.classList.add('hidden');
+      revealArea.classList.remove('hidden');
+      revealArea.innerHTML = `
+        <h2>😢 Проигравший раскрыт!</h2>
+        <div class="reveal-card">
+          <div class="reveal-photo">${state.loser.emoji}</div>
+          <h3>${state.loser.name}</h3>
+          <p>${state.loser.description}</p>
+        </div>
+        <p class="winner-note">🏅 Победитель остаётся в тайне и проходит дальше!</p>`;
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.alive.length === 1 ? 'К финалу →' : 'Следующий раунд →';
+    }
+    nextBtn.addEventListener('click', () => {
+      if (state.alive.length === 1) { showFinal(); }
+      else { state.round++; startRound(); }
+    });
+    function showFinal() {
+      revealArea.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      gameArea.classList.add('hidden');
+      finalArea.classList.remove('hidden');
+      const champion = state.alive[0];
+      finalArea.innerHTML = `
+        <h2>🏆 Чемпион турнира!</h2>
+        <div class="reveal-card final-card">
+          <div class="reveal-photo">${champion.emoji}</div>
+          <h3>${champion.name}</h3>
+          <p>${champion.description}</p>
+        </div>
+        <h3>🔓 Секретная характеристика:</h3>
+        <div class="secret">
+          <p>${champion.secret.fact}</p>
+          <p class="card-translation">${champion.secret.translation}</p>
+          <p class="card-words">Слова: ${champion.secret.words.join(', ')}</p>
+        </div>
+        <button onclick="location.reload()">Играть снова 🔄</button>`;
+    }
+    startRound();
+  </script>
+</body>
+</html>
